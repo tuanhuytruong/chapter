@@ -1,3 +1,4 @@
+import { usePreviewMode } from '../components/PreviewNavigation';
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
@@ -44,6 +45,7 @@ function InlineMarkdown({ text }: { text: string }) {
 
 
 export default function Today() {
+  const mode = usePreviewMode();
   const [dashboard, setDashboard] = useState<TodayDashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
@@ -62,16 +64,17 @@ export default function Today() {
     setLoading(true);
     setError(null);
     try {
-      const [todayData, rhythmData] = await Promise.all([api.getTodayDashboard(), api.getRhythm().catch(() => null)]);
+      const [todayData, rhythmData] = mode === 'calm' ? [await api.getTodayDashboard(), null] : await Promise.all([api.getTodayDashboard(), api.getRhythm().catch(() => null)]);
       setDashboard(todayData);
-      setRhythm(rhythmData);
+      if (mode !== 'calm') setRhythm(rhythmData);
     } catch (e: any) {
       setError(e.message || "Could not load your reading plan.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [mode]);
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (mode !== 'calm') return; let active = true; void api.getRhythm().then(data => { if (active) setRhythm(data); }).catch(() => {}); return () => { active = false; }; }, [mode]);
   usePreviewRouteSettled(loading);
 
   const respondToTodayReturn = async (outcome: ReturnOutcome, reflection?: string) => {

@@ -69,7 +69,8 @@
     "verify:reference-card-extraction": "tsx scripts/verify-reference-card-extraction.ts",
     "verify:playbooks-api": "tsx scripts/verify-playbooks-api.ts",
     "verify:nousa-navigation": "tsx scripts/verify-nousa-navigation.ts",
-    "verify:nousa-interactions": "node scripts/verify-nousa-interactions.cjs"
+    "verify:nousa-interactions": "node scripts/verify-nousa-interactions.cjs",
+    "verify:calm-motion": "node scripts/verify-calm-motion.cjs && node scripts/calm-motion/lifecycle.cjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.14",

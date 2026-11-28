@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import express from 'express';
+import {fixture,OWNER,OTHER,BOOK} from './fixtures/telegram-v2.js';
+import {telegramRouter} from '../src/routes/telegram.js';
+const f=await fixture();const {d}=await f.seed();const app=express();app.use(express.json());app.use((req:any,_res,next)=>{req.session={user:{id:req.header('x-owner')||OWNER}};next();});app.use('/api/telegram',telegramRouter(f.outbox,'FixtureBot'));const server=app.listen(0,'127.0.0.1');await new Promise<void>(r=>server.once('listening',r));const address:any=server.address();const base=`http://127.0.0.1:${address.port}/api/telegram`;
+const call=async(path:string,method='GET',body?:any,owner=OWNER,origin?:string)=>{const r=await fetch(base+path,{method,headers:{'Content-Type':'application/json','x-owner':owner,...(origin?{Origin:origin}:{})},body:body?JSON.stringify(body):undefined});return {status:r.status,data:await r.json()};};
+try{
+ for(const [suffix,method,body] of [['/config','GET',null],['/history','GET',null],['/subscription','PUT',{books:[BOOK],consent:true}],['/send','POST',{}],['/test','POST',{}],['','DELETE',{}]] as any[])assert.equal((await call(`/destinations/${d.id}${suffix}`,method,body,OTHER)).status,404);
+ assert.equal((await call('/link','POST',{},OWNER,'https://attacker.example')).status,403);
+ const candidate=await call('/channels/verify','POST',{channel:'-100123456789'});assert.equal(candidate.status,200);assert(candidate.data.candidate);assert.equal((await f.repo.destinations(OWNER)).length,1);
+ const stolen=await call('/channels/confirm','POST',{candidate:candidate.data.candidate,consent:true},OTHER);assert.equal(stolen.status,400);
+ f.setFault('permission');
+ assert.equal((await call('/channels/confirm','POST',{candidate:candidate.data.candidate,consent:true})).status,400);
+ assert.equal((await f.repo.destinations(OWNER)).length,1,'permission removal must not activate candidate');
+ f.setFault(null);await new Promise(r=>setTimeout(r,1050));
+ const confirmed=await call('/channels/confirm','POST',{candidate:candidate.data.candidate,consent:true});assert.equal(confirmed.status,200);assert.equal(confirmed.data.state,'paused');
+ await new Promise(r=>setTimeout(r,1050));assert.equal((await call('/channels/confirm','POST',{candidate:candidate.data.candidate,consent:true})).status,400,'confirmed candidate cannot replay');
+ const badBook=await call(`/destinations/${d.id}/subscription`,'PUT',{books:['99999999-9999-4999-8999-999999999999'],consent:true,local_time:'20:00',timezone:'Asia/Bangkok',enabled:true});assert.equal(badBook.status,400);
+ const token=await call('/link','POST',{});assert.equal(token.status,200);assert.equal((await call('/link','POST',{})).status,429);
+ await f.outbox.enqueue(OWNER,d.id);
+ await f.pool.query("UPDATE chapter.telegram_destinations SET state='active',activated_at=now()-interval '1 day' WHERE id=$1",[confirmed.data.id]);
+ await f.pool.query("INSERT INTO chapter.telegram_book_grants(environment,destination_id,book_id,granted_by) VALUES('dev',$1,$2,$3)",[confirmed.data.id,BOOK,OWNER]);
+ await f.pool.query("INSERT INTO chapter.telegram_subscriptions(environment,destination_id,local_time,timezone,enabled,next_run_at) VALUES('dev',$1,'00:00','Asia/Bangkok',true,now())",[confirmed.data.id]);
+ await f.outbox.enqueue(OWNER,confirmed.data.id);
+ assert.equal((await call(`/destinations/${d.id}`,'DELETE')).status,200);
+ assert.equal((await f.pool.query('SELECT state FROM chapter.telegram_deliveries WHERE destination_id=$1',[confirmed.data.id])).rows[0].state,'pending','delete must preserve other destination queue');
+ assert.equal((await f.pool.query('SELECT count(*)::int n FROM chapter.telegram_delivery_parts p JOIN chapter.telegram_deliveries d ON d.id=p.delivery_id AND d.environment=p.environment WHERE d.destination_id=$1 AND html IS NOT NULL',[d.id])).rows[0].n,0);
+ await f.pool.query('DROP TABLE chapter.telegram_delivery_parts');assert.equal((await call('/status')).status,503);
+ console.log('PASS real HTTP IDOR methods, cross-origin rejection, channel pending/confirm owner scope, arbitrary-book rejection, link rate limiting, missing-schema response');
+}finally{server.close();await f.close();}

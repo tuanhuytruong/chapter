@@ -297,7 +297,7 @@ export default function BookDetail() {
     setAiReaderReturnLogId(null);
     setLogView("ai-reader");
     window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
-      document.getElementById(aiReaderReturnTargetId)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      document.getElementById(aiReaderReturnTargetId)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: "center" });
     }));
   };
   // A global-search result carries one immutable log anchor. Resolve it after
@@ -321,9 +321,15 @@ export default function BookDetail() {
       // Resolve the book and round list together, then release the core detail as
       // soon as its compact log overview arrives. Optional companions never
       // hold the route skeleton or turn a partial outage into "Book not found".
-      const [b, roundRows] = await Promise.all([api.getBook(id), api.getReadingRounds(id)]);
-      const selected = requestedRound ?? selectedRoundRef.current ?? b.current_reading_round;
-      const overview = await api.getLogOverview(id, selected);
+      // A source link already carries its round: fetch its core overview in
+      // parallel, rather than waiting for identity before dispatching it.
+      const knownRound = requestedRound ?? selectedRoundRef.current;
+      const [b, roundRows, knownOverview] = await Promise.all([
+        api.getBook(id), api.getReadingRounds(id),
+        knownRound != null ? api.getLogOverview(id, knownRound) : Promise.resolve(null),
+      ]);
+      const selected = knownRound ?? b.current_reading_round;
+      const overview = knownOverview ?? await api.getLogOverview(id, selected);
       if (generation !== detailRequestGeneration.current) return;
       loadedRound.current = selected;
       setBook(b);
@@ -672,7 +678,7 @@ export default function BookDetail() {
       <div className="text-center p-16 text-natural-stone font-sans">
         {missing ? "Book not found." : "This book could not be loaded."}{" "}
         <button
-          onClick={() => navigate(returnTo)}
+          onClick={() => navigate(returnTo, { state: { calmReturnKey: location.state?.calmReturnKey, calmReturnPath: '/' } })}
           className="text-natural-sage underline"
         >
           Back to library
@@ -850,7 +856,7 @@ export default function BookDetail() {
     <div className="space-y-6 font-sans">
       <div className="flex items-center justify-between">
         <button
-          onClick={() => navigate(returnTo)}
+          onClick={() => navigate(returnTo, { state: { calmReturnKey: location.state?.calmReturnKey, calmReturnPath: '/' } })}
           className="flex items-center gap-1 text-xs text-natural-stone hover:text-natural-dark"
         >
           <ArrowLeft className="w-4 h-4" /> Library

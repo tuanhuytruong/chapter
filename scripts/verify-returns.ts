@@ -147,7 +147,7 @@ assert.match(todayPage, /new URLSearchParams\(\{ returnLog: revisit\.log_id \}\)
 assert.match(todayPage, /returnRound.*revisit\.source_reading_round/);
 assert.doesNotMatch(todayPage, /aria-label="Review"|Open review|Reviews are clear|due_reviews|Set a weekly goal|weekly_goal|Weekly goal/);
 const primaryTodayCta = todayPage.indexOf("Read next session");
-const todayReturnSurface = todayPage.indexOf("{returnCard && <section aria-label=\"Today return\"");
+const todayReturnSurface = todayPage.search(/\{returnCard && <section[^>]*aria-label="Today return"/);
 assert.ok(primaryTodayCta >= 0 && todayReturnSurface > primaryTodayCta, "Today Return is rendered after the primary Continue reading CTA");
 assert.match(todayPage, /Today’s return/);
 assert.match(todayPage, /From the book you are reading now\./);
@@ -155,8 +155,8 @@ assert.match(todayPage, /All returns/);
 const bookDetail = readFileSync(new URL("../src/pages/BookDetail.tsx", import.meta.url), "utf8");
 assert.match(bookDetail, /const returnLogId = returnParams\.get\("returnLog"\)/);
 assert.match(bookDetail, /const \[selectedRound, setSelectedRound\] = useState<number \| null>\(returnRound\)/);
-assert.match(bookDetail, /if \(returnLogId && sortedLogs\.some\(\(log\) => log\.id === returnLogId\)\)/);
-assert.match(bookDetail, /setNavigationTargetLogId\(returnLogId\)/);
+assert.match(bookDetail, /if \(!sourceAnchorLogId \|\| !logs\.some\(\(log\) => log\.id === sourceAnchorLogId\)\) return/);
+assert.match(bookDetail, /setNavigationTargetLogId\(sourceAnchorLogId\)/);
 
 // Returns events use only an anonymous surface/outcome vocabulary; never send reader or source data.
 for (const event of ["return_shown", "return_responded", "return_source_opened"]) assert.match(analytics, new RegExp(`\\| "${event}"`));

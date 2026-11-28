@@ -127,7 +127,9 @@ assert.match(bookDetailSource, /onOpenReadingSession=\{openSavedReadingSession\}
 assert.match(bookDetailSource, /isNavigationTarget=\{navigationTargetLogId === log\.id\}/);
 const daySummarySource = readFileSync(new URL("../src/components/DaySummary.tsx", import.meta.url), "utf8");
 assert.match(daySummarySource, /isNavigationTarget\?: boolean/);
-assert.match(daySummarySource, /scrollIntoView\(\{ behavior: "smooth", block: "center" \}\)/);
+assert.match(daySummarySource, /scrollIntoView\(\{ behavior: isCalmPreview\(/);
+assert.match(daySummarySource, /prefers-reduced-motion: reduce/);
+assert.match(daySummarySource, /\? "instant" : "smooth", block: "center"/);
 assert.match(daySummarySource, /focus\(\{ preventScroll: true \}\)/);
 assert.match(daySummarySource, /navigationHighlight/);
 assert.match(bookWikiComponent, /evidence\.map\(\(entry, evidenceIndex\).*?<button type="button"/s, "map evidence remains individually drillable without form submission");

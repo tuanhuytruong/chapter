@@ -1,0 +1,2 @@
+const {spawnSync}=require('node:child_process');
+(async()=>{const {build}=await import('vite');await build({configFile:false,plugins:[(await import('@tailwindcss/vite')).default()],build:{outDir:'workspace/calm-motion/20261128/fixture-dist',rollupOptions:{input:'scripts/calm-motion/fixture.html'}}});const r=spawnSync(process.execPath,['scripts/calm-motion/browser.cjs'],{stdio:'inherit'});process.exitCode=r.status??1;})().catch(e=>{console.error(e);process.exitCode=1});

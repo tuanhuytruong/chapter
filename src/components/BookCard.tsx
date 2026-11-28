@@ -27,7 +27,7 @@ const BookCard: React.FC<{ book: BookRow; streak?: number; readOnly?: boolean; l
       data-preview-book
       data-preview-entry={previewEntry !== undefined ? "true" : undefined}
       style={previewEntry !== undefined ? { animationDelay: `${previewEntry * 20}ms` } : undefined}
-      onClick={() => navigate(`/books/${book.id}`, { state: { returnTo: `${location.pathname}${location.search}` } })}
+      onClick={() => navigate(`/books/${book.id}`, { state: { calmReturnKey: location.key, returnTo: `${location.pathname}${location.search}` } })}
       className="group bg-natural-cream border border-natural-border rounded-[24px] p-4 shadow-sm hover:shadow-md transition text-left flex flex-col gap-3 cursor-pointer"
     >
       <div className="flex gap-4">

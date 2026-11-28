@@ -1,0 +1,23 @@
+/* Calm is opt-in; no palette, geometry or Nousa timing overrides. */
+[data-ui-preview="calm"] .route-content { animation: none !important; }
+[data-ui-preview="calm"] [data-preview-book],
+[data-ui-preview="calm"] [data-preview-card] { animation: none !important; }
+[data-ui-preview="calm"] button,
+[data-ui-preview="calm"] a { transition-duration: 100ms; }
+[data-ui-preview="calm"] button:not(:disabled):active { scale: .99; }
+@media (hover:hover) and (pointer:fine) {
+  [data-ui-preview="calm"] [data-preview-book] { transition: transform 160ms cubic-bezier(.22,1,.36,1); }
+  [data-ui-preview="calm"] [data-preview-book]:hover { transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion:reduce) {
+  [data-ui-preview="calm"], [data-ui-preview="calm"] * { animation: none !important; transition: none !important; scroll-behavior: auto !important; scale: none !important; transform: none !important; }
+}
+
+[data-ui-preview="calm"] .motion-tab-panel,
+[data-ui-preview="calm"].journey-drawer .journey-panel,
+[data-ui-preview="calm"].journey-drawer .journey-entry { animation: none !important; transition: none; }
+[data-ui-preview="calm"] .nousa-comparison { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:24px; font-size:11px; letter-spacing:.06em; }
+[data-ui-preview="calm"] .nousa-comparison a { text-decoration:underline; text-underline-offset:4px; padding:10px 0; }
+
+/* Keep Today grid items within their track when saved titles are intrinsically wide. */
+[data-ui-preview="calm"] article.today-card-surface { min-width: 0; }

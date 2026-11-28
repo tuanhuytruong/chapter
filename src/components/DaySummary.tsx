@@ -1,3 +1,4 @@
+import { isCalmPreview } from '../uiPreview';
 import PreviewDisclosure from './PreviewDisclosure';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { ChevronDown, ChevronUp, Quote, FileText, RotateCcw, StickyNote, Bookmark } from 'lucide-react';
@@ -127,7 +128,7 @@ const DaySummary: React.FC<DaySummaryProps> = ({ log, bookTitle, bookAuthor, boo
     setNavigationHighlight(true);
     const frame = window.requestAnimationFrame(() => {
       const card = cardRef.current;
-      card?.scrollIntoView({ behavior: "smooth", block: "center" });
+      card?.scrollIntoView({ behavior: isCalmPreview({ hostname: location.hostname, pathname: location.pathname, search: location.search, localDevelopment: import.meta.env.DEV }) && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? "instant" : "smooth", block: "center" });
       card?.focus({ preventScroll: true });
       onNavigationHandled?.();
     });
