@@ -87,11 +87,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     updateUser(nextUser) { changeUser(nextUser); },
     async logout() {
-      libraryCache.setOwner(null); clearCalmScroll();
-      clearMembershipCache();
-      await authRequest("/api/auth/logout", { method: "POST" });
-      resetAnalyticsUser();
+      // Local sign-out is immediate and stays signed out even if transport fails.
+      // Server logout failure still rejects so callers can report/retry it.
       changeUser(null);
+      clearMembershipCache();
+      resetAnalyticsUser();
+      await authRequest("/api/auth/logout", { method: "POST" });
     },
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

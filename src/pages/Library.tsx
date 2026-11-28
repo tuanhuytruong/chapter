@@ -113,6 +113,16 @@ export default function Library() {
     } finally { if (current()) { setLoading(false); setRefreshing(false); } }
   }, [scope, calm, user?.id]);
   useEffect(() => { void load(); return () => { requestGeneration.current++; }; }, [load]);
+  // Access denial from any active API (including search) purges retained UI,
+  // not just the memory cache. Fence pending core/streak callbacks as well.
+  useEffect(() => libraryCache.subscribeAccessDenied(() => {
+    requestGeneration.current++;
+    displayData.current = null;
+    setBooks([]); setStreaks({}); setGlobalResults([]); setGlobalLoading(false);
+    setLoading(false); setRefreshing(false); setStreakState('error');
+    setLoadError('Access unavailable. Please sign in again.');
+    setGlobalError('unavailable');
+  }), []);
   // Updating the URL on every keystroke interrupts Vietnamese IME composition
   // (for example "việt" can become "vieêệt"). Keep an input draft and commit
   // after composition/pause instead; Book Detail follows the same principle.
@@ -121,7 +131,7 @@ export default function Library() {
   // Query from the draft rather than waiting for URL synchronization first.
   // This keeps Vietnamese IME safe while removing the previous serial 260ms + 220ms delay.
   const globalQuery = searchDraft.trim();
-  useEffect(() => { if (scope !== "mine" || globalQuery.length < 2 || isSearchComposing) { setGlobalResults([]); setGlobalLoading(false); setGlobalError(null); return; } let cancelled=false; const timer=window.setTimeout(() => { setGlobalLoading(true); api.searchLibrary(globalQuery,{kind:globalKind}).then((rows)=>{if(!cancelled){setGlobalResults(rows);setGlobalError(null)}}).catch(()=>{if(!cancelled)setGlobalError("unavailable")}).finally(()=>{if(!cancelled)setGlobalLoading(false)}); },160); return ()=>{cancelled=true;window.clearTimeout(timer)}; }, [scope,globalQuery,globalKind,isSearchComposing]);
+  useEffect(() => { if (scope !== "mine" || globalQuery.length < 2 || isSearchComposing) { setGlobalResults([]); setGlobalLoading(false); setGlobalError(null); return; } let cancelled=false; const timer=window.setTimeout(() => { setGlobalLoading(true); const generation = requestGeneration.current; api.searchLibrary(globalQuery,{kind:globalKind}).then((rows)=>{if(!cancelled && generation === requestGeneration.current){setGlobalResults(rows);setGlobalError(null)}}).catch(()=>{if(!cancelled && generation === requestGeneration.current)setGlobalError("unavailable")}).finally(()=>{if(!cancelled && generation === requestGeneration.current)setGlobalLoading(false)}); },160); return ()=>{cancelled=true;window.clearTimeout(timer)}; }, [scope,globalQuery,globalKind,isSearchComposing]);
   // Search results with a saved-session source use the same immutable anchor as
   // Returns. This selects the originating reading round, opens that session and
   // scrolls/highlights it instead of stopping at the enclosing book.

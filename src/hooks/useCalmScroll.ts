@@ -32,7 +32,9 @@ export default function useCalmScroll(active: boolean, owner: string | null, rea
     const params = new URLSearchParams(location.search);
     // BookDetail owns explicit session/round anchors, which always outrank POP.
     if (location.hash || ['returnLog', 'log', 'returnRound', 'round'].some(k => params.has(k))) return;
-    const returnTo = (location.state as { calmReturnKey?: string } | null)?.calmReturnKey;
+    const state = location.state as { calmReturnKey?: string; calmReturnPath?: string } | null;
+    // Outbound BookCard metadata is not a request to restore on Detail.
+    const returnTo = state?.calmReturnPath === location.pathname ? state.calmReturnKey : undefined;
     const target = positions.get(`${owner}:${type === 'POP' ? location.key : returnTo || ''}`);
     if (target === undefined && !changed) return; // query-only updates preserve scroll
     let frame = 0, cancelled = false;

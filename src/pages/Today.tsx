@@ -66,7 +66,7 @@ export default function Today() {
     try {
       const [todayData, rhythmData] = mode === 'calm' ? [await api.getTodayDashboard(), null] : await Promise.all([api.getTodayDashboard(), api.getRhythm().catch(() => null)]);
       setDashboard(todayData);
-      setRhythm(rhythmData);
+      if (mode !== 'calm') setRhythm(rhythmData);
     } catch (e: any) {
       setError(e.message || "Could not load your reading plan.");
     } finally {
