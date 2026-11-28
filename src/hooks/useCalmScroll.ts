@@ -31,7 +31,25 @@ export default function useCalmScroll(active: boolean, owner: string | null, rea
     entered.current = location.key;
     const params = new URLSearchParams(location.search);
     // BookDetail owns explicit session/round anchors, which always outrank POP.
-    if (location.hash || ['returnLog', 'log', 'returnRound', 'round'].some(k => params.has(k))) return;
+    if (['returnLog', 'log', 'returnRound', 'round'].some(k => params.has(k))) return;
+    if (location.hash) {
+      // Native hash scrolling may run against a lazy-route skeleton. Retry only
+      // after core readiness, and never override a user's subsequent input.
+      let frame = 0, cancelled = false;
+      const began = performance.now();
+      const stop = () => { cancelled = true; cancelAnimationFrame(frame); };
+      const restoreHash = () => {
+        if (cancelled) return;
+        let id: string;
+        try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+        const target = document.getElementById(id);
+        if (target) { target.scrollIntoView({ behavior: 'instant', block: 'start' }); target.focus({ preventScroll: true }); }
+        else if (performance.now() - began < 500) frame = requestAnimationFrame(restoreHash);
+      };
+      window.addEventListener('wheel', stop, { passive: true }); window.addEventListener('touchstart', stop, { passive: true }); window.addEventListener('keydown', stop);
+      frame = requestAnimationFrame(restoreHash);
+      return () => { stop(); window.removeEventListener('wheel', stop); window.removeEventListener('touchstart', stop); window.removeEventListener('keydown', stop); };
+    }
     const state = location.state as { calmReturnKey?: string; calmReturnPath?: string } | null;
     // Outbound BookCard metadata is not a request to restore on Detail.
     const returnTo = state?.calmReturnPath === location.pathname ? state.calmReturnKey : undefined;
