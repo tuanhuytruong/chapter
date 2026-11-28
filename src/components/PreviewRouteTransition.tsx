@@ -7,6 +7,7 @@ import type { RoutePresentation } from './PreviewRouteReadiness';
  */
 export default class PreviewRouteTransition extends Component<{
   active: boolean;
+  mode?: 'nousa' | 'calm' | null;
   pathname: string;
   presentation: RoutePresentation;
   children: ReactNode;
@@ -33,7 +34,7 @@ export default class PreviewRouteTransition extends Component<{
   }
 
   getSnapshotBeforeUpdate(previous: Readonly<typeof this.props>): HTMLElement | null {
-    if (!previous.active || !this.props.active || previous.pathname === this.props.pathname || this.media?.matches || !this.live.current) return null;
+    if (this.props.mode === 'calm' || !previous.active || !this.props.active || previous.pathname === this.props.pathname || this.media?.matches || !this.live.current) return null;
     const clone = this.live.current.cloneNode(true) as HTMLElement;
     clone.inert = true;
     clone.setAttribute('aria-hidden', 'true');
@@ -51,7 +52,7 @@ export default class PreviewRouteTransition extends Component<{
   private enter() {
     if (!this.live.current || this.media?.matches) return;
     this.animations.push(this.live.current.animate(
-      [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
+      [{ opacity: 0, transform: this.props.mode === 'calm' ? 'translateY(6px)' : 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
       { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' },
     ));
   }
@@ -71,7 +72,7 @@ export default class PreviewRouteTransition extends Component<{
         this.animations.push(animation);
         void animation.finished.then(() => snapshot.remove(), () => snapshot.remove());
       }
-      if (this.props.presentation === 'ready') this.enter();
+      if (this.props.presentation !== 'pending') this.enter();
       return;
     }
     if (previous.presentation === 'pending' && this.props.presentation !== 'pending') this.enter();

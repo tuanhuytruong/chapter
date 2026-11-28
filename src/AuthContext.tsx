@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { captureAnalyticsEvent, identifyAnalyticsUser, resetAnalyticsUser } from "./analytics";
+import { libraryCache } from './routeDataCache';
+import { clearCalmScroll } from './hooks/useCalmScroll';
 import { clearMembershipCache } from "./membershipCache";
 
 export interface CurrentUser {
@@ -43,11 +45,12 @@ async function authRequest(path: string, options?: RequestInit) {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const changeUser = (next: CurrentUser | null) => { libraryCache.setOwner(next?.id ?? null); clearCalmScroll(); setUser(next); };
 
   useEffect(() => {
     authRequest("/api/auth/session")
-      .then((data) => setUser(data.user))
-      .catch(() => setUser(null))
+      .then((data) => changeUser(data.user))
+      .catch(() => changeUser(null))
       .finally(() => setLoading(false));
   }, []);
 
@@ -64,7 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: JSON.stringify({ username, password, isPwa: isStandalonePwa() }),
       });
       clearMembershipCache();
-      setUser(data.user);
+      changeUser(data.user);
       captureAnalyticsEvent("login_completed", { method: "password" });
     },
     async signup(email, displayName, password, confirmPassword) {
@@ -72,7 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         method: "POST", body: JSON.stringify({ email, displayName, password, confirmPassword, isPwa: isStandalonePwa() }),
       });
       clearMembershipCache();
-      setUser(data.user);
+      changeUser(data.user);
       captureAnalyticsEvent("sign_up_completed", { method: "password" });
     },
     async completePasswordReset(token, newPassword, confirmPassword) {
@@ -80,14 +83,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         method: "POST", body: JSON.stringify({ token, newPassword, confirmPassword, isPwa: isStandalonePwa() }),
       });
       clearMembershipCache();
-      setUser(data.user);
+      changeUser(data.user);
     },
-    updateUser(nextUser) { setUser(nextUser); },
+    updateUser(nextUser) { changeUser(nextUser); },
     async logout() {
+      libraryCache.setOwner(null); clearCalmScroll();
       clearMembershipCache();
       await authRequest("/api/auth/logout", { method: "POST" });
       resetAnalyticsUser();
-      setUser(null);
+      changeUser(null);
     },
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,5 +1,8 @@
+import { useAuth } from '../AuthContext';
+import { libraryCache } from '../routeDataCache';
+import useDelayedPending from '../hooks/useDelayedPending';
 import PreviewSurfacePresence from "../components/PreviewSurfacePresence";
-import { usePreviewActive } from "../components/PreviewNavigation";
+import { usePreviewActive, usePreviewMode } from "../components/PreviewNavigation";
 import { usePreviewRouteSettled } from '../components/PreviewRouteReadiness';
 import { isNousaPreview } from '../uiPreview';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
@@ -36,14 +39,25 @@ const SORTS: { id: Sort; label: string }[] = [
 
 export default function Library() {
   const surfacePreview = usePreviewActive();
+  const calm = usePreviewMode() === 'calm';
+  const { user } = useAuth();
+  const requestGeneration = useRef(0);
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const preview = isNousaPreview({hostname: window.location.hostname, pathname: window.location.pathname, search: `?${searchParams}`, localDevelopment: import.meta.env.DEV});
 
-  const [books, setBooks] = useState<BookRow[]>([]);
   const scope = searchParams.get('scope') === 'all' ? 'all' : 'mine';
+  const cached = calm && user ? libraryCache.get<BookRow[]>(user.id, scope, 'books') : undefined;
+  const [books, setBooks] = useState<BookRow[]>(cached || []);
+  const displayData = useRef<{ identity: string; books: BookRow[] } | null>(cached ? { identity: `${user?.id}:${scope}`, books: cached } : null);
+  const [identity, setIdentity] = useState(`${user?.id}:${scope}`);
+  const sameIdentity = identity === `${user?.id}:${scope}`;
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [streakState, setStreakState] = useState<'pending' | 'ready' | 'error'>('pending');
   const [streaks, setStreaks] = useState<Record<string, number>>({});
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!cached);
+  const delayedPending = useDelayedPending(loading || !sameIdentity);
   const filter = (FILTERS.some((item) => item.id === searchParams.get('filter')) ? searchParams.get('filter') : 'active') as Filter;
   const sort = (SORTS.some((item) => item.id === searchParams.get('sort')) ? searchParams.get('sort') : 'recent') as Sort;
   const search = searchParams.get('q') || '';
@@ -63,19 +77,42 @@ export default function Library() {
   const { dismiss } = useOnboarding();
 
   const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [list, datesByBook] = await Promise.all([api.listBooks(scope), api.getBookStreakDates(scope)]);
-      setBooks(list);
-      setStreaks(Object.fromEntries(list.map(book => [book.id, computeStreak(datesByBook[book.id] || [])])));
-    } catch (e: any) {
-      setToast({ type: 'err', msg: e.message });
-    } finally {
-      setLoading(false);
+    const generation = ++requestGeneration.current;
+    const current = () => generation === requestGeneration.current;
+    if (!calm || !user) {
+      setLoading(true);
+      try {
+        const [list, datesByBook] = await Promise.all([api.listBooks(scope), api.getBookStreakDates(scope)]);
+        if (!current()) return;
+        setBooks(list);
+        setStreaks(Object.fromEntries(list.map(book => [book.id, computeStreak(datesByBook[book.id] || [])])));
+      } catch (e: any) { if (current()) setToast({ type: 'err', msg: e.message }); }
+      finally { if (current()) setLoading(false); }
+      return;
     }
-  }, [scope]);
-
-  useEffect(() => { void load(); }, [load]);
+    const owner = user.id;
+    const hit = libraryCache.get<BookRow[]>(owner, scope, 'books');
+    const identity = `${owner}:${scope}`;
+    const retained = hit ?? (displayData.current?.identity === identity ? displayData.current.books : undefined);
+    setIdentity(identity);
+    setBooks(retained || []);
+    setStreaks({}); setStreakState('pending'); setLoadError(null);
+    setLoading(!retained); setRefreshing(!!retained);
+    // Streak badges are optional. Streak sorting explicitly waits for this state.
+    void libraryCache.load(owner, scope, 'streaks', () => api.getBookStreakDates(scope))
+      .then(dates => { if (current()) { setStreaks(Object.fromEntries(Object.entries(dates).map(([id, values]) => [id, computeStreak(values)]))); setStreakState('ready'); } })
+      .catch((error: any) => { if (current()) { setStreakState('error'); if (error.status === 401 || error.status === 403) { displayData.current = null; setBooks([]); setLoadError('Access unavailable. Please sign in again.'); } } });
+    try {
+      const list = await libraryCache.load(owner, scope, 'books', () => api.listBooks(scope));
+      if (current()) { displayData.current = { identity, books: list }; setBooks(list); }
+    } catch (error: any) {
+      if (current()) {
+        if (error.status === 401 || error.status === 403) { displayData.current = null; setBooks([]); }
+        setLoadError(error.status === 401 || error.status === 403 ? 'Access unavailable. Please sign in again.' : 'Unable to refresh your shelf. Please retry.');
+      }
+    } finally { if (current()) { setLoading(false); setRefreshing(false); } }
+  }, [scope, calm, user?.id]);
+  useEffect(() => { void load(); return () => { requestGeneration.current++; }; }, [load]);
   // Updating the URL on every keystroke interrupts Vietnamese IME composition
   // (for example "việt" can become "vieêệt"). Keep an input draft and commit
   // after composition/pause instead; Book Detail follows the same principle.
@@ -107,7 +144,7 @@ export default function Library() {
     return sorted;
   }, [books, filter, search, sort, streaks]);
 
-  usePreviewRouteSettled(loading);
+  usePreviewRouteSettled(loading || (calm && !sameIdentity));
 
   const queued = useMemo(() => books.filter((book) => book.status === 'queued')
     .sort((a, b) => (a.queue_order ?? 999) - (b.queue_order ?? 999)), [books]);
@@ -159,8 +196,11 @@ export default function Library() {
             : 'Add your first book to start the daily reading companion.';
   const showQueue = scope === 'mine' && filter === 'queued';
 
+  if (calm && !sameIdentity) return <div aria-busy="true" aria-label="Loading shelf" className="min-h-72" />;
   return (
-    <div data-preview-library className="space-y-6">
+    <div data-preview-library aria-busy={calm && (loading || refreshing)} className="space-y-6">
+      {calm && loadError && <p role="alert">{loadError} <button onClick={() => void load()}>Retry</button></p>}
+      {calm && refreshing && <p role="status" className="text-xs text-natural-stone">Refreshing shelf…</p>}
       {scope === 'mine' && !loading && books.length === 0 && <GuideCard step="welcome" title="Begin with one book, one small session"><p>Chapter keeps the reading surface quiet: add a book, read at your pace, and let the companion notes arrive after your progress is safely saved.</p><button onClick={() => { void dismiss('welcome'); captureAnalyticsEvent("book_add_started", { source: "welcome" }); setShowAdd(true); }} className="min-h-11 rounded-full bg-natural-sage px-4 text-xs font-bold text-white hover:bg-natural-sage-dark">Add your first book</button></GuideCard>}
 
       <div data-preview-title className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
@@ -195,8 +235,8 @@ export default function Library() {
         <SortMenu value={sort} onChange={setSort} />
       </div>}
 
-      {scope === 'mine' && globalQuery.length >= 2 ? <LibrarySearchResults results={globalResults} loading={globalLoading} error={globalError} onOpen={openSearchResult} /> : loading ? <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((index) => <div key={index} className="h-36 animate-pulse rounded-[24px] border border-natural-border bg-natural-cream" />)}</div>
-        : showQueue && queued.length > 0 ? <section className="rounded-[28px] border border-natural-border bg-natural-cream p-4 shadow-xs sm:p-6">
+      {scope === 'mine' && globalQuery.length >= 2 ? <LibrarySearchResults results={globalResults} loading={globalLoading} error={globalError} onOpen={openSearchResult} /> : calm && !sameIdentity ? <div className="min-h-72" aria-label="Loading shelf" /> : calm && sort === 'streak' && streakState !== 'ready' ? <p role="status">{streakState === 'error' ? 'Streak sorting unavailable. Choose another sort or retry.' : 'Loading streak sorting…'}</p> : loading ? <div style={calm && !delayedPending ? { visibility: 'hidden' } : undefined} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((index) => <div key={index} className="h-36 animate-pulse rounded-[24px] border border-natural-border bg-natural-cream" />)}</div>
+        : calm && loadError && !books.length ? <div className="min-h-36" /> : showQueue && queued.length > 0 ? <section className="rounded-[28px] border border-natural-border bg-natural-cream p-4 shadow-xs sm:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><div><p className="font-sans text-xs font-bold uppercase tracking-[0.16em] text-natural-sage">Personal queue</p><h2 className="mt-1 flex items-center gap-2 font-sans text-lg font-bold text-natural-dark"><ListOrdered className="h-5 w-5" /> Up next</h2></div><span className="rounded-full bg-white px-3 py-1 font-sans text-xs font-bold text-natural-stone">{queued.length} book{queued.length === 1 ? '' : 's'}</span></div>
           <div className="space-y-2">{queued.map((book, index) => <article key={book.id} className="flex flex-wrap items-center gap-2 rounded-2xl border border-natural-border bg-white/65 p-3 sm:flex-nowrap"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-natural-sage/15 text-sm font-bold text-natural-sage">{index + 1}</span><div className="min-w-0 flex-1"><p className="truncate font-sans text-sm font-bold text-natural-dark">{book.title}</p><p className="truncate font-sans text-xs text-natural-stone">{book.author}</p></div><div className="flex shrink-0 gap-1"><button aria-label={`Move ${book.title} earlier`} onClick={() => moveQueuedBook(index, -1)} disabled={index === 0} className="flex h-11 w-11 items-center justify-center rounded-xl border border-natural-border disabled:opacity-35"><ChevronUp className="h-4 w-4" /></button><button aria-label={`Move ${book.title} later`} onClick={() => moveQueuedBook(index, 1)} disabled={index === queued.length - 1} className="flex h-11 w-11 items-center justify-center rounded-xl border border-natural-border disabled:opacity-35"><ChevronDown className="h-4 w-4" /></button><button onClick={() => startQueuedBook(book)} className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-natural-sage px-3 font-sans text-xs font-bold text-white hover:bg-natural-sage-dark"><Play className="h-3.5 w-3.5" /> Start</button></div></article>)}</div>
         </section>

@@ -14,4 +14,5 @@ export const uiMotion = {
   drawer: { enter: 600, exit: 320 },
   disclosure: { enter: 180, exit: 180 },
 } as const;
+export const calmMotion = { ...uiMotion, menu: { enter:160, exit:100 }, modal: { enter:220, exit:140 }, drawer: { enter:260, exit:160 }, disclosure: { enter:180, exit:100 } } as const;
 export type SurfaceFamily = keyof Pick<typeof uiMotion, 'menu' | 'modal' | 'drawer' | 'disclosure'>;

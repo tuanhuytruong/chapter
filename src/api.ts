@@ -1,3 +1,4 @@
+import { libraryCache } from './routeDataCache';
 // API client for the Chapter reading-companion backend (Phase 1 routes).
 import type {
   BookRow,
@@ -484,8 +485,10 @@ async function req<T>(url: string, opts?: RequestInit): Promise<T> {
   });
   if (!res.ok) {
     const msg = await res.text().catch(() => res.statusText);
-    throw new Error(`${res.status}: ${msg.slice(0, 200)}`);
+    if (res.status === 401 || res.status === 403) libraryCache.clear();
+    throw Object.assign(new Error(`${res.status}: ${msg.slice(0, 200)}`), { status: res.status });
   }
+  if (opts?.method && opts.method !== 'GET' && /^\/api\/books(?:\/|$)/.test(url)) libraryCache.invalidate();
   // 204 / empty body
   const text = await res.text();
   return (text ? JSON.parse(text) : ({} as T)) as T;

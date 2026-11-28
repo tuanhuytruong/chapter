@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {getUiPreviewMode,isNousaPreview,originalUrl,internalPreviewDestination} from '../src/uiPreview';
+const base={hostname:'chapter-dev.srv.io.vn',pathname:'/',search:'?uiPreview=calm'};
+assert.equal(getUiPreviewMode(base),'calm');assert.equal(isNousaPreview(base),false);
+for(const search of ['?uiPreview=calm&uiPreview=calm','?uiPreview=other',''])assert.equal(getUiPreviewMode({...base,search}),null);
+assert.equal(getUiPreviewMode({...base,hostname:'chapter.srv.io.vn'}),null);
+assert.equal(getUiPreviewMode({...base,hostname:'localhost',localDevelopment:true}),'calm');
+assert.equal(getUiPreviewMode({...base,search:'?uiPreview=nousa'}),'nousa');
+assert.equal(originalUrl('/','?q=hello&uiPreview=calm&sort=title','#x'),'/?q=hello&sort=title#x');
+assert.deepEqual(internalPreviewDestination({pathname:'/today',search:'?q=x',hash:'#a'},'calm'),{pathname:'/today',search:'?q=x&uiPreview=calm',hash:'#a'});
+console.log('PASS Calm navigation guard, Original and Nousa controls');

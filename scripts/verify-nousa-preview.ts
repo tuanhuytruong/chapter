@@ -14,7 +14,7 @@ assert.equal(original.searchParams.has('uiPreview'),false);
 for (const key of ['scope','filter','sort','q']) assert.equal(original.searchParams.get(key),new URLSearchParams(search).get(key));
 const library=readFileSync('src/pages/Library.tsx','utf8');
 assert.match(library,/new URLSearchParams\(searchParams\)/);
-assert.match(library,/usePreviewRouteSettled\(loading\)/);
+assert.match(library,/usePreviewRouteSettled\(loading(?: \|\| \(calm && !sameIdentity\))?\)/);
 assert.doesNotMatch(library,/previewEntry=/);
 const transition=readFileSync('src/components/PreviewRouteTransition.tsx','utf8');
 assert.match(transition,/previous\.presentation === 'pending'/);

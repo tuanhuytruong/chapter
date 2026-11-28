@@ -1,5 +1,5 @@
 import PreviewSurfacePresence from "./PreviewSurfacePresence";
-import { usePreviewActive } from "./PreviewNavigation";
+import { usePreviewActive, usePreviewMode } from "./PreviewNavigation";
 import useOverlayFocus from "../hooks/useOverlayFocus";
 import React, { useEffect, useRef, useState } from "react";
 import { Award, BarChart3, CalendarDays, ChevronRight, CircleGauge, Settings2, X } from "lucide-react";
@@ -80,9 +80,10 @@ function OriginalJourneyDrawer({ open, onClose }: JourneyDrawerProps) {
 }
 
 function PreviewJourney({ onClose }: { onClose: () => void }) {
+  const mode = usePreviewMode();
   useOverlayFocus(true, ".journey-drawer", onClose);
   return (
-    <div className="journey-drawer fixed inset-0 z-50" data-state="open" data-ui-preview="nousa" aria-hidden={false} aria-modal="true" role="dialog" aria-label="Your Journey">
+    <div className="journey-drawer fixed inset-0 z-50" data-state="open" data-ui-preview={mode || undefined} aria-hidden={false} aria-modal="true" role="dialog" aria-label="Your Journey">
       <button tabIndex={0} aria-label="Close journey menu" onClick={onClose} className="journey-backdrop absolute inset-0 bg-natural-dark/20 backdrop-blur-[1px]" />
       <aside id="journey-menu" className="journey-panel relative flex h-full w-[min(22rem,calc(100vw-2rem))] flex-col overflow-y-auto border-r border-natural-border bg-natural-bg px-5 pb-6 pt-5 shadow-2xl sm:px-6 sm:pt-7">
         <div className="journey-entry flex items-start justify-between gap-4" style={{ animationDelay: "35ms" }}>

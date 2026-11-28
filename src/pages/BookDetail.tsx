@@ -672,7 +672,7 @@ export default function BookDetail() {
       <div className="text-center p-16 text-natural-stone font-sans">
         {missing ? "Book not found." : "This book could not be loaded."}{" "}
         <button
-          onClick={() => navigate(returnTo)}
+          onClick={() => navigate(returnTo, { state: { calmReturnKey: location.state?.calmReturnKey } })}
           className="text-natural-sage underline"
         >
           Back to library
@@ -850,7 +850,7 @@ export default function BookDetail() {
     <div className="space-y-6 font-sans">
       <div className="flex items-center justify-between">
         <button
-          onClick={() => navigate(returnTo)}
+          onClick={() => navigate(returnTo, { state: { calmReturnKey: location.state?.calmReturnKey } })}
           className="flex items-center gap-1 text-xs text-natural-stone hover:text-natural-dark"
         >
           <ArrowLeft className="w-4 h-4" /> Library

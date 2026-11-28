@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {RouteDataCache} from '../src/routeDataCache';
+async function main(){let clock=0;const c=new RouteDataCache(()=>clock);c.setOwner('A');let calls=0,resolve!:(v:number)=>void;
+const loader=()=>{calls++;return new Promise<number>(r=>resolve=r)};
+const one=c.load('A','mine','books',loader),two=c.load('A','mine','books',loader);assert.equal(one,two);await Promise.resolve();assert.equal(calls,1);resolve(1);await one;assert.equal(c.get('A','mine','books'),1);clock=30001;assert.equal(c.get('A','mine','books'),undefined);
+const stale=c.load('A','mine','books',loader);await Promise.resolve();c.invalidate();resolve(2);await assert.rejects(stale,/superseded/);assert.equal(c.get('A','mine','books'),undefined);
+const late=c.load('A','mine','books',loader);await Promise.resolve();c.setOwner(null);c.setOwner('A');resolve(3);await assert.rejects(late,/superseded/);
+await c.load('A','mine','books',async()=>4);await c.load('A','all','books',async()=>5);assert.equal(c.get('A','mine','books'),4);assert.equal(c.get('A','all','books'),5);assert.equal(c.get('B','mine','books'),undefined);
+await c.load('A','third','books',async()=>6);assert.equal(c.get('A','mine','books'),undefined);
+await assert.rejects(c.load('A','all','books',async()=>{throw Object.assign(new Error('denied'),{status:403})}));assert.equal(c.get('A','third','books'),undefined);
+await c.load('A','mine','books',async()=>7);await assert.rejects(c.load('A','mine','books',async()=>{throw Object.assign(new Error('network'),{status:500})}));assert.equal(c.get('A','mine','books'),7);
+console.log('PASS TTL, capacity, dedupe, owner ABA, mutation-inflight, access purge, transient retention');}main().catch(e=>{console.error(e);process.exitCode=1});
