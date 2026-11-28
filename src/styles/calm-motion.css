@@ -18,3 +18,6 @@
 [data-ui-preview="calm"].journey-drawer .journey-entry { animation: none !important; transition: none; }
 [data-ui-preview="calm"] .nousa-comparison { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:24px; font-size:11px; letter-spacing:.06em; }
 [data-ui-preview="calm"] .nousa-comparison a { text-decoration:underline; text-underline-offset:4px; padding:10px 0; }
+
+/* Keep Today grid items within their track when saved titles are intrinsically wide. */
+[data-ui-preview="calm"] article.today-card-surface { min-width: 0; }
