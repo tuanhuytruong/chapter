@@ -10,7 +10,7 @@ for (const search of ['', '?uiPreview=other']) assert.equal(isNousaPreview({...b
 assert.equal(isNousaPreview({...base,pathname:'/books/1'}),true);
 const search='?uiPreview=nousa&scope=all&filter=finished&sort=title&q=vi%E1%BB%87t';
 const original=new URL(originalLibraryUrl(search),'https://example.test');
-assert.equal(original.searchParams.has('uiPreview'),false);
+assert.equal(original.searchParams.get('uiPreview'),'original');
 for (const key of ['scope','filter','sort','q']) assert.equal(original.searchParams.get(key),new URLSearchParams(search).get(key));
 const library=readFileSync('src/pages/Library.tsx','utf8');
 assert.match(library,/new URLSearchParams\(searchParams\)/);

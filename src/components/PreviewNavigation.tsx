@@ -1,15 +1,19 @@
 import { useContext } from 'react';
 import { UNSAFE_RouteContext, resolvePath, Link as RouterLink, NavLink as RouterNavLink, useLocation, useNavigate, useResolvedPath, type LinkProps, type NavLinkProps, type NavigateOptions, type To } from 'react-router-dom';
-import { internalPreviewDestination, getUiPreviewMode } from '../uiPreview';
+import { internalPreviewDestination, getUiPreviewMode, getUiNavigationMode } from '../uiPreview';
 
 export function usePreviewMode() {
   const location = useLocation();
   return getUiPreviewMode({ hostname: window.location.hostname, pathname: location.pathname, search: location.search, localDevelopment: import.meta.env.DEV });
 }
+function useNavigationMode() {
+  const location = useLocation();
+  return getUiNavigationMode({ hostname: window.location.hostname, pathname: location.pathname, search: location.search, localDevelopment: import.meta.env.DEV });
+}
 export function usePreviewActive() { return usePreviewMode() !== null; }
 function usePreviewTo(to: To, relative?: LinkProps['relative']): To {
   const resolved = useResolvedPath(to, { relative });
-  const active = usePreviewMode();
+  const active = useNavigationMode();
   // Keep hash-only links and external URLs untouched, and let Router resolve relatives.
   if (typeof to === 'string' && (/^(?:[a-z]+:|\/\/|#)/i.test(to))) return to;
   return active ? internalPreviewDestination(resolved, active) : to;
@@ -18,7 +22,7 @@ export function Link({ to, ...props }: LinkProps) { const decorated = usePreview
 export function NavLink({ to, ...props }: NavLinkProps) { return <RouterNavLink {...props} to={usePreviewTo(to, props.relative)} />; }
 export function usePreviewNavigate() {
   const navigate = useNavigate();
-  const active = usePreviewMode();
+  const active = useNavigationMode();
   const location = useLocation();
   const { matches } = useContext(UNSAFE_RouteContext);
   return (to: To | number, options?: NavigateOptions) => {
