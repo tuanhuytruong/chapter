@@ -1,13 +1,8 @@
-import React,{useEffect,useState} from 'react';
-import {OnboardingHelp} from '../onboarding';
-import {api,type EntitlementsResponse} from '../api';
-import MembershipStatusCard from '../components/MembershipStatusCard';
-import BillingHistoryCard from '../components/BillingHistoryCard';
-import {useAuth} from '../AuthContext';
-import {getCachedEntitlements} from '../membershipCache';
+import React from 'react';
 import TelegramSettings from '../components/telegram/TelegramSettings';
+import {useAuth} from '../AuthContext';
+
 export default function Account(){
- const {user}=useAuth();const [entitlement,setEntitlement]=useState<EntitlementsResponse|null>(null);
- useEffect(()=>{let alive=true;setEntitlement(null);if(user)void getCachedEntitlements(user.id,api.getEntitlements).then(e=>{if(alive)setEntitlement(e);}).catch(()=>{});return()=>{alive=false;};},[user?.id]);
- return <main className="mx-auto max-w-2xl min-w-0 space-y-5"><section><p className="font-mono text-xs text-natural-sage">Settings</p><h1 className="mt-1 text-3xl font-bold">Your reading delivery</h1></section>{user&&<TelegramSettings key={user.id} owner={user.id}/>} {entitlement&&<MembershipStatusCard data={entitlement}/>}<BillingHistoryCard/><OnboardingHelp/></main>;
+ const {user}=useAuth();
+ return <main className="mx-auto max-w-2xl min-w-0 space-y-5"><section><p className="font-mono text-xs text-natural-sage">Settings</p><h1 className="mt-1 text-3xl font-bold">Your reading delivery</h1></section>{user&&<TelegramSettings key={user.id} owner={user.id}/>}</main>;
 }

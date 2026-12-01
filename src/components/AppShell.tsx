@@ -62,6 +62,13 @@ function AppShellContent() {
   useEffect(() => { if (!accountMenuOpen) return; const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') closeAccountMenu(true); }; const onPointerDown = (event: PointerEvent) => { if (!accountMenuRef.current?.contains(event.target as Node) && !accountTriggerRef.current?.contains(event.target as Node)) closeAccountMenu(); }; document.addEventListener('keydown', onKeyDown); document.addEventListener('pointerdown', onPointerDown); return () => { document.removeEventListener('keydown', onKeyDown); document.removeEventListener('pointerdown', onPointerDown); }; }, [accountMenuOpen]);
   useEffect(() => { let active = true; if (!user) { setRhythm(null); return; } void api.getRhythm().then(({ quiet_streak }) => { if (active) setRhythm(quiet_streak); }).catch(() => { if (active) setRhythm(null); }); return () => { active = false; }; }, [user?.id]);
   useEffect(() => { setJourneyOpen(false); closeAccountMenu(); }, [location.pathname]);
+  useEffect(() => {
+    if (mode !== 'calm') return;
+    const params = new URLSearchParams(location.search);
+    if (params.get('uiPreview') !== 'calm') return;
+    params.delete('uiPreview');
+    window.history.replaceState(window.history.state, '', `${location.pathname}${params.size ? `?${params}` : ''}${location.hash}`);
+  }, [location.pathname, location.search, location.hash, mode]);
   const rhythmPresentation = getQuietStreakTierPresentation(rhythm?.highest_tier?.id);
   const desktopMenuItem = 'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-natural-dark hover:bg-natural-sage/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-natural-sage/50';
   return <div data-ui-preview={mode || undefined} className="min-h-screen bg-natural-bg text-natural-dark flex flex-col font-sans"><header data-preview-header className="sticky top-0 z-40 border-b border-natural-border bg-natural-bg"><div className="mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8"><div className="flex h-14 items-center justify-between gap-3 md:h-20">

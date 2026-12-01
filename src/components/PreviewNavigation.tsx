@@ -8,7 +8,9 @@ export function usePreviewMode() {
 }
 function useNavigationMode() {
   const location = useLocation();
-  return getUiNavigationMode({ hostname: window.location.hostname, pathname: location.pathname, search: location.search, localDevelopment: import.meta.env.DEV });
+  const mode = getUiNavigationMode({ hostname: window.location.hostname, pathname: location.pathname, search: location.search, localDevelopment: import.meta.env.DEV });
+  // Calm is the accepted DEV default, not a preview flag to propagate.
+  return mode === 'calm' ? null : mode;
 }
 export function usePreviewActive() { return usePreviewMode() !== null; }
 function usePreviewTo(to: To, relative?: LinkProps['relative']): To {
