@@ -17,7 +17,7 @@ export class TelegramRepository {
    const constraints=await this.pool.query("SELECT conrelid::regclass::text AS name,contype,count(*)::int AS n,bool_and(convalidated) AS valid FROM pg_constraint WHERE connamespace='chapter'::regnamespace GROUP BY conrelid,contype");
    const expected:Record<string,Record<string,number>>={"telegram_identities": {"p": 1, "f": 2, "u": 0, "c": 2}, "telegram_link_requests": {"p": 1, "f": 2, "u": 1, "c": 3}, "telegram_destinations": {"p": 1, "f": 3, "u": 1, "c": 4}, "telegram_book_grants": {"p": 1, "f": 5, "u": 1, "c": 0}, "telegram_subscriptions": {"p": 1, "f": 1, "u": 0, "c": 1}, "telegram_deliveries": {"p": 1, "f": 3, "u": 1, "c": 3}, "telegram_delivery_parts": {"p": 1, "f": 1, "u": 0, "c": 2}, "telegram_webhook_updates": {"p": 1, "f": 0, "u": 0, "c": 1}, "telegram_rate_limits": {"p": 1, "f": 0, "u": 0, "c": 0}};
    for(const table of Object.keys(columns)){
-    const cs=constraints.rows.filter(x=>x.name==='chapter.'+table);
+    const cs=constraints.rows.filter(x=>x.name===table||x.name==='chapter.'+table);
     if(cs.some(x=>!x.valid))return false;
     for(const [type,count] of Object.entries(expected[table]))if(count>0&&!cs.some(x=>x.contype===type&&x.n>=count))return false;
    }
