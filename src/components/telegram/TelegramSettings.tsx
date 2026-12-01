@@ -26,7 +26,7 @@ function OwnerTelegramSettings({owner}:{owner:string}){
 
  useEffect(()=>{
   let alive=true;
-  setStatus(null);setError('');setNotice('');
+  setStatus(null);setError('');
   telegramRequest('/status').then(s=>{if(alive)setStatus(s);}).catch(e=>{if(alive)setError(e.message);});
   fetch('/api/books').then(r=>r.json()).then(b=>{if(alive)setBooks(Array.isArray(b)?b:b.books||[]);}).catch(()=>{});
   return()=>{alive=false;};
