@@ -22,7 +22,10 @@ export async function handleUpdate(outbox: Outbox,update: any,username: string) 
   if(m.migrate_to_chat_id){await migrateChat(repo,c,String(m.chat.id),String(m.migrate_to_chat_id));return null;}
   if(typeof m.text==='string'&&m.text.startsWith('/chapter_')&&!await consumeRateLimit(repo,c,hash(String(m.from?.id||m.chat?.id)),1000))return null;
   const start=typeof m.text==='string'&&m.text.match(/^\/start chapter_([A-Za-z0-9_-]{24,})$/);
-  if(start){await consumeIdentity(repo,c,start[1],m);return {chat:m.chat.id,text:'Linked. Configure books and consent in Chapter. Sending remains disabled until enabled.'};}
+  if(start){
+   try { await consumeIdentity(repo,c,start[1],m); return {chat:m.chat.id,text:'Linked. Configure books and consent in Chapter. Sending remains disabled until enabled.'}; }
+   catch { return {chat:m.chat?.id,text:'This Chapter link is expired or already used. Open Chapter Account and create a new Connect Telegram link.'}; }
+  }
   const bind=typeof m.text==='string'&&m.text.match(/^\/chapter_bind(?:@([A-Za-z0-9_]+))?\s+([A-Za-z0-9_-]{24,})$/);
   if(bind){
    if(bind[1]&&bind[1].toLowerCase()!==username.replace(/^@/,'').toLowerCase())return null;
