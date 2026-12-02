@@ -6,6 +6,8 @@ Migration `migrations/2026-11-15-telegram-delivery-v2.sql` is manual-only. Do no
 
 Configure `TELEGRAM_ENV=dev` (must match APP_ENV), HTTPS `TELEGRAM_CHAPTER_ORIGIN`, and bot credentials using existing secret plumbing. Sender and scheduler default OFF. Missing/invalid explicit environment disables V2; missing tables return unavailable without startup DDL. Setting flags does not change webhook. A bot has exactly one webhook: do not repoint the production bot to DEV. Use an approved dedicated QA bot and synthetic destinations.
 
+For the intentionally shared Chapter bot, the sole webhook belongs to `https://chapter.srv.io.vn/api/telegram/webhook`. Its PRD ingress may route only a `/start chapter_<token>` update whose SHA-256 token lookup identifies exactly one active, unconsumed identity request in `dev` or `prd`; ambiguous, expired and missing matches fail closed. Ordinary commands, group binding, destination actions and delivery remain in the ingress environment. Register this endpoint with `scripts/register-telegram-webhook.mjs`; it preserves queued updates (`drop_pending_updates=false`) and refuses a DEV or retired origin.
+
 Activation needs manual schema verification, independent QA acceptance, approved private/group/two-topic/channel test destinations, and separate enablement approval. PRD deployment is separate. Legacy chat-only identities must reconnect. Activation watermark excludes sessions created before destination activation; there is no historical backfill.
 
 ## Reader setup

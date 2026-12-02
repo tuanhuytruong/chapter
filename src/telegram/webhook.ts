@@ -1,10 +1,16 @@
 import type { Outbox } from './outbox.js';
+import type { TelegramRepository } from './repository.js';
 import { consumeIdentity } from './identity.js';
 import { activateDestination,numericSender,verifyRights } from './destinations.js';
 import { command } from './commands.js';
 import { migrateChat } from './migration.js';
 import { hash } from './repository.js';
 import { consumeRateLimit } from './limits.js';
+
+export async function identityLinkEnvironment(pool: Pick<TelegramRepository['pool'],'query'>,token: string) {
+ const pending=await pool.query("SELECT environment FROM chapter.telegram_link_requests WHERE token_hash=$1 AND purpose='identity' AND consumed_at IS NULL AND expires_at>now()",[hash(token)]);
+ return pending.rowCount===1&&['dev','prd'].includes(pending.rows[0].environment)?pending.rows[0].environment as 'dev'|'prd':null;
+}
 
 export async function handleUpdate(outbox: Outbox,update: any,username: string) {
  if(!Number.isSafeInteger(update?.update_id))return;

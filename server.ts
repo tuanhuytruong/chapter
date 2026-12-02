@@ -1,7 +1,9 @@
 import express, { Request, Response } from "express";
 import compression from "compression";
 import { telegramService,startTelegram } from './src/telegram/runtime.js';
-import { handleUpdate } from './src/telegram/webhook.js';
+import { handleUpdate, identityLinkEnvironment } from './src/telegram/webhook.js';
+import { TelegramRepository } from './src/telegram/repository.js';
+import { Outbox } from './src/telegram/outbox.js';
 import { telegramRouter } from './src/routes/telegram.js';
 import session from "express-session";
 import pgSession from "connect-pg-simple";
@@ -122,10 +124,18 @@ app.use(
 // provider secret and one-time token bind the incoming chat to exactly one user.
 app.post("/api/telegram/webhook", async (req: Request, res: Response) => {
   if (!config.telegramWebhookSecret || req.header('x-telegram-bot-api-secret-token') !== config.telegramWebhookSecret) return res.status(401).json({ok:false});
-  const service=telegramService();
-  if(!service) return res.status(503).json({ok:false,error:'TELEGRAM_UNAVAILABLE'});
-  try { if(!await service.repo.ready())return res.status(503).json({ok:false,error:'MIGRATION_REQUIRED'}); await handleUpdate(service,req.body,config.telegramBotUsername);res.json({ok:true}); }
-  catch { res.status(503).json({ok:false,error:'UPDATE_NOT_COMMITTED'}); }
+  const primary=telegramService();
+  if(!primary) return res.status(503).json({ok:false,error:'TELEGRAM_UNAVAILABLE'});
+  try {
+    if(!await primary.repo.ready())return res.status(503).json({ok:false,error:'MIGRATION_REQUIRED'});
+    let service=primary;
+    const start=typeof req.body?.message?.text==='string'&&req.body.message.text.match(/^\/start chapter_([A-Za-z0-9_-]{24,})$/);
+    if(start){
+      const environment=await identityLinkEnvironment(getPool(),start[1]);
+      if(environment&&environment!==primary.repo.environment)service=new Outbox(new TelegramRepository(getPool(),environment),primary.bot,primary.origin,false);
+    }
+    await handleUpdate(service,req.body,config.telegramBotUsername);res.json({ok:true});
+  } catch { res.status(503).json({ok:false,error:'UPDATE_NOT_COMMITTED'}); }
 });
 
 async function establishSession(
