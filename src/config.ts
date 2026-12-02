@@ -29,6 +29,10 @@ export const config = {
   telegramEnvironment: optionalEnv('TELEGRAM_ENV') === 'dev' || optionalEnv('TELEGRAM_ENV') === 'prd' ? optionalEnv('TELEGRAM_ENV') as 'dev'|'prd' : null,
   telegramSenderEnabled: optionalEnv('TELEGRAM_SENDER_ENABLED') === 'true',
   telegramSchedulerEnabled: optionalEnv('TELEGRAM_SCHEDULER_ENABLED') === 'true',
+  telegramTestSendEnabled: optionalEnv('TELEGRAM_TEST_SEND_ENABLED') === 'true',
+  // Shared bot metadata is owned by exactly one explicitly-approved PRD process.
+  // DEV must never mutate setMyCommands, even if its environment is misconfigured.
+  telegramCommandsOwner: appEnvironment() === 'prd' && optionalEnv('TELEGRAM_COMMANDS_OWNER') === 'true',
   telegramChapterOrigin: optionalEnv('TELEGRAM_CHAPTER_ORIGIN'),
   databaseUrl: process.env.DATABASE_URL ?? "",
   nineRouterUrl:
