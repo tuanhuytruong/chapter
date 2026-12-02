@@ -18,7 +18,13 @@ Create a bind code on the web and run `/chapter_bind@Bot <code>` inside the actu
 
 Select specific books per destination, acknowledge that destination members can retain the private summaries, set IANA timezone/time, and enable subscription. Sender switch is independent. Revocation cannot recall an already-dispatched or delivered message.
 
-Commands: `/chapter_help`, `/chapter_books`, `/chapter_send <book-code>`, `/chapter_status`. Group listings include only explicitly granted books in that topic. Private send can append a managed destination UUID to select a channel. Channel posts never authenticate the manager.
+Commands: `/help`, `/status`, and `/book`. `/book` lists only explicitly granted books in the current destination; `/book <book-code>` queues an authorized ready summary. Private `/book <code> <destination-uuid>` may select another managed destination. Legacy `/chapter_help`, `/chapter_books`, `/chapter_send <book-code>`, and `/chapter_status` remain hidden compatibility aliases and reply with the canonical names. Group listings include only explicitly granted books in that topic. Channel posts never authenticate the manager.
+
+## Native command menu ownership
+
+`TELEGRAM_COMMANDS_OWNER` defaults to false. Only an approved PRD process with `APP_ENV=prd` and `TELEGRAM_COMMANDS_OWNER=true` may reconcile the shared bot menu. At startup it performs `getMyCommands`, then calls `setMyCommands` only when the exact canonical `/help`, `/status`, `/book` metadata differs. This metadata path does not call `setWebhook`, `deleteWebhook`, or change webhook routing. DEV cannot mutate the shared menu even if the gate is accidentally set. Do not enable this gate for ordinary deploys or tests: use the intercepted command-registration fixture first; live registration requires separate PRD bot-owner approval and a redacted post-run `getMyCommands` check.
+
+`my_chat_member` is allowed by the webhook registration. A bot removal, private-chat block, group loss, or channel posting-rights loss marks only that chat's destination as needing attention, disables its schedule, and cancels/scrubs only its unsent work. It does not affect unrelated destinations or replay history.
 
 ## Delivery semantics
 
