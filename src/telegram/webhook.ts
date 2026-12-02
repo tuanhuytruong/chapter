@@ -15,7 +15,8 @@ export async function identityLinkEnvironment(pool: Pick<TelegramRepository['poo
 export async function handleUpdate(outbox: Outbox,update: any,username: string) {
  if(!Number.isSafeInteger(update?.update_id))return;
  const {repo,bot}=outbox;
- const reply=await repo.transaction(async c=>{
+ let reply: {chat: unknown; thread?: unknown; text: string} | null = null;
+ try { reply=await repo.transaction(async c=>{
   const inserted=await c.query('INSERT INTO chapter.telegram_webhook_updates(environment,bot_key,update_id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING update_id',[repo.environment,bot.key,update.update_id]);
   if(!inserted.rowCount)return null;
   const m=update.message;if(!m)return null;
@@ -36,7 +37,7 @@ export async function handleUpdate(outbox: Outbox,update: any,username: string) 
    return {chat:m.chat.id,thread:m.message_thread_id,text:'Destination verified. No books shared yet. Configure explicit consent in Chapter.'};
   }
   const text=await command(outbox,m,username,c);return text?{chat:m.chat.id,thread:m.message_thread_id,text}:null;
- });
- // Confirmation failure does not roll back durable linking or enqueue. No private book titles in link responses.
+ }); } catch { return; }
+ // Invalid/expired input must be acknowledged without poisoning Telegram's webhook queue.
  if(reply)await bot.call('sendMessage',{chat_id:reply.chat,message_thread_id:reply.thread,text:reply.text},{outbound:true,group:String(reply.chat).startsWith('-')}).catch(()=>undefined);
 }
