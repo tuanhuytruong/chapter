@@ -1,9 +1,68 @@
-import React,{useEffect,useState} from 'react';
-import {telegramRequest} from './IdentityCard';
-import DeliveryHistory from './DeliveryHistory';
-export default function DestinationCard({destination,books,onChange,senderEnabled}:{destination:any;books:any[];onChange:()=>void;senderEnabled:boolean}){
- const d=destination,[selected,setSelected]=useState<string[]>([]),[consent,setConsent]=useState(false),[time,setTime]=useState('20:00'),[timezone,setTimezone]=useState('Asia/Bangkok'),[enabled,setEnabled]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
- useEffect(()=>{let alive=true;telegramRequest(`/destinations/${d.id}/config`).then(r=>{if(!alive)return;setSelected(r.grants.map((g:any)=>g.book_id));if(r.subscription){setTime(r.subscription.local_time);setTimezone(r.subscription.timezone);setEnabled(r.subscription.enabled);}}).catch(e=>{if(alive)setError(e.message);});return()=>{alive=false;};},[d.id]);
- const act=async(fn:()=>Promise<void>)=>{setBusy(true);setError('');try{await fn();}catch(e:any){setError(e.message);}finally{setBusy(false);}};
- return <section className="min-w-0 rounded-2xl border border-natural-border p-5 space-y-3"><h3 className="font-bold break-words">{d.label}</h3><p>{d.type}{Number(d.thread_id)?' · verified topic':''} · {d.state}</p><details><summary>Configure books and daily schedule</summary><fieldset disabled={busy} className="space-y-3"><legend>Select specific books</legend>{books.map(b=><label key={b.id} className="flex gap-2"><input type="checkbox" checked={selected.includes(b.id)} onChange={e=>setSelected(e.target.checked?[...selected,b.id]:selected.filter(x=>x!==b.id))}/><span className="min-w-0 break-words">{b.title}</span></label>)}<label className="block">Local time <input aria-label="Local time" type="time" value={time} onChange={e=>setTime(e.target.value)}/></label><label className="block">IANA timezone <input className="max-w-full" value={timezone} onChange={e=>setTimezone(e.target.value)}/></label><label className="flex gap-2"><input type="checkbox" checked={enabled} onChange={e=>setEnabled(e.target.checked)}/>Enable subscription (default OFF)</label><label className="flex gap-2"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/><span>I explicitly consent to publish these private book summaries to this destination. Members can retain messages; revocation cannot recall old messages.</span></label><button onClick={()=>act(async()=>{await telegramRequest(`/destinations/${d.id}/subscription`,'PUT',{books:selected,consent,local_time:time,timezone,enabled});setNotice('Saved. The server sender switch is separate.');onChange();})}>Save consent and schedule</button></fieldset></details><div className="flex flex-wrap gap-3"><button disabled={busy||!senderEnabled} onClick={()=>act(async()=>{await telegramRequest(`/destinations/${d.id}/test`,'POST');setNotice('Synthetic test sent.');})}>Send test (no book content)</button><button disabled={busy||!senderEnabled||d.state!=='active'} onClick={()=>act(async()=>{const p=await telegramRequest(`/destinations/${d.id}/preview`);if(!window.confirm(`${p.date}: ${p.sessions} current-round summary sessions. Queue unsent sessions?`))return;const r=await telegramRequest(`/destinations/${d.id}/send`,'POST');setNotice(`${r.date}: ${r.queued} queued, ${r.sessions} ready. Already-sent sessions are not resent.`);})}>Preview / Send now</button><button disabled={busy} onClick={()=>act(async()=>{await telegramRequest(`/destinations/${d.id}`,'DELETE');onChange();})}>Revoke destination</button></div>{notice&&<p role="status">{notice}</p>}{error&&<p role="alert">{error}</p>}<DeliveryHistory id={d.id}/></section>;
+import React, { useEffect, useState } from 'react';
+import { telegramRequest } from './IdentityCard';
+import ScheduleEditor from './ScheduleEditor';
+import type { SubscriptionConfig, TelegramBook, TelegramDestination } from './types';
+import { destinationStateLabel, formatWhen } from './types';
+
+export default function DestinationCard({ destination, books, onChange, testSendEnabled }: {
+  destination: TelegramDestination;
+  books: TelegramBook[];
+  onChange: () => Promise<unknown> | void;
+  testSendEnabled: boolean;
+}) {
+  const [config, setConfig] = useState<SubscriptionConfig | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [removeOpen, setRemoveOpen] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState<'check' | 'save' | 'test' | 'remove' | null>(null);
+
+  const loadConfig = async () => {
+    const next = await telegramRequest(`/destinations/${destination.id}/config`);
+    setConfig(next);
+    return next;
+  };
+
+  useEffect(() => { if (expanded) void loadConfig().catch(requestError => setError(requestError.message)); }, [destination.id, expanded]);
+  const act = async (kind: NonNullable<typeof busy>, operation: () => Promise<void>) => {
+    setBusy(kind); setError(''); setNotice('');
+    try { await operation(); } catch (requestError: any) { setError(requestError.message || 'Telegram action unavailable.'); } finally { setBusy(null); }
+  };
+  const state = destinationStateLabel(destination.state, destination.health);
+  const canTest = testSendEnabled && state === 'Ready';
+
+  return <section className="telegram-destination-card" aria-labelledby={`telegram-destination-${destination.id}`}>
+    <div className="telegram-destination-summary">
+      <div><h3 id={`telegram-destination-${destination.id}`} className="font-bold break-words">{destination.label}</h3><p className="text-natural-muted">{destination.type}{destination.topic || Number(destination.thread_id) ? ' · topic' : ''}</p></div>
+      <span className="telegram-state" data-state={state.toLowerCase().replaceAll(' ', '-')}>{state}</span>
+    </div>
+    <dl className="telegram-destination-facts">
+      <div><dt>Books</dt><dd>{destination.bookCount ?? config?.grants?.length ?? 0}</dd></div>
+      <div><dt>Schedule</dt><dd>{destination.scheduleSummary || (config?.subscription?.enabled ? 'Enabled' : 'Paused')}</dd></div>
+      <div><dt>Next run</dt><dd>{formatWhen(destination.nextRunAt || config?.subscription?.next_run_at)}</dd></div>
+      <div><dt>Last check</dt><dd>{formatWhen(destination.checkedAt || destination.last_health_check_at)}</dd></div>
+      <div><dt>Last test</dt><dd>{destination.lastTestOutcome || 'Not sent'}</dd></div>
+    </dl>
+    <div className="telegram-actions">
+      <button className="telegram-secondary" disabled={busy !== null} onClick={() => void act('check', async () => { await telegramRequest(`/destinations/${destination.id}/check`, 'POST'); setNotice('Permissions checked. This did not change the schedule.'); await onChange(); })}>{busy === 'check' ? 'Checking permissions…' : 'Check permissions'}</button>
+      <button className="telegram-secondary" disabled={busy !== null || !canTest} title={canTest ? undefined : 'Content-free tests are unavailable until this destination is ready and the server test gate is enabled.'} onClick={() => void act('test', async () => { await telegramRequest(`/destinations/${destination.id}/test`, 'POST'); setNotice('Test requested. Check Telegram for the fixed content-free message.'); await onChange(); })}>{busy === 'test' ? 'Testing…' : 'Send test (no book content)'}</button>
+      <button className="telegram-secondary" aria-expanded={expanded} aria-controls={`telegram-config-${destination.id}`} onClick={() => setExpanded(value => !value)}>{expanded ? 'Hide configuration' : 'Configure'}</button>
+      <button className="telegram-secondary" disabled={busy !== null} onClick={() => setRemoveOpen(true)}>Remove destination</button>
+    </div>
+    {!testSendEnabled && <p className="telegram-muted-note">Content-free testing is currently off. Scheduling and sending remain controlled separately.</p>}
+    {expanded && <div id={`telegram-config-${destination.id}`} className="telegram-config-panel">{config ? <ScheduleEditor books={books} config={config} busy={busy !== null} onSave={async values => act('save', async () => {
+      try {
+        const result = await telegramRequest(`/destinations/${destination.id}/subscription`, 'PUT', values);
+        setConfig(current => current ? { ...current, subscription: { ...current.subscription, ...result, enabled: values.enabled } } : current);
+        setNotice(values.enabled ? 'Saved. The server controls whether any delivery can run.' : 'Saved and paused. No delivery was enabled.');
+        await onChange();
+      } catch (requestError: any) {
+        if (requestError.message === 'STALE_REVISION') setError('This destination changed elsewhere. Reload the configuration, review it, and save again.');
+        else throw requestError;
+      }
+    })} /> : <p role="status">Loading configuration…</p>}</div>}
+    {removeOpen && <div className="telegram-confirm" role="dialog" aria-modal="false" aria-labelledby={`remove-destination-${destination.id}`}><h4 id={`remove-destination-${destination.id}`}>Remove {destination.label}?</h4><p>This removes only this destination, pauses its schedule, and cancels unsent work. Existing messages and history cannot be recalled.</p><div className="telegram-actions"><button className="telegram-danger" disabled={busy !== null} onClick={() => void act('remove', async () => { await telegramRequest(`/destinations/${destination.id}`, 'DELETE', { confirm: 'remove' }); setRemoveOpen(false); setNotice('Destination removed.'); await onChange(); })}>Remove destination</button><button className="telegram-secondary" onClick={() => setRemoveOpen(false)}>Cancel</button></div></div>}
+    {notice && <p className="telegram-notice" role="status">{notice}</p>}
+    {error && <p role="alert">{error}</p>}
+  </section>;
 }

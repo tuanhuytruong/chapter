@@ -1,27 +1,52 @@
-[data-telegram-settings] { color:var(--color-natural-dark); }
+[data-telegram-settings] { color:var(--color-natural-dark); overflow-wrap:anywhere; }
 [data-telegram-settings] button,[data-telegram-settings] .telegram-action-link { min-height:44px; padding:9px 14px; border:1px solid var(--color-natural-border,#d8d1c4); border-radius:12px; cursor:pointer; font-weight:600; line-height:1.25; text-align:center; }
 [data-telegram-settings] button:disabled { opacity:.52; cursor:not-allowed; }
 [data-telegram-settings] .telegram-primary { display:inline-flex; align-items:center; justify-content:center; background:var(--color-natural-sage-dark,#4A4A35); border-color:var(--color-natural-sage-dark,#4A4A35); color:#fff; text-decoration:none; }
 [data-telegram-settings] .telegram-secondary { background:var(--color-natural-cream,#faf8f1); color:var(--color-natural-dark); }
-[data-telegram-settings] button:focus-visible,[data-telegram-settings] .telegram-action-link:focus-visible,[data-telegram-settings] input:focus-visible,[data-telegram-settings] summary:focus-visible { outline:2px solid #66836b; outline-offset:3px; }
-[data-telegram-settings] input:not([type=checkbox]) { display:block; width:100%; min-height:44px; padding:8px; border:1px solid var(--color-natural-border,#d8d1c4); border-radius:8px; margin-top:4px; }
+[data-telegram-settings] .telegram-danger { background:#8e352f; border-color:#8e352f; color:#fff; }
+[data-telegram-settings] button:focus-visible,[data-telegram-settings] .telegram-action-link:focus-visible,[data-telegram-settings] input:focus-visible,[data-telegram-settings] summary:focus-visible,[data-telegram-settings] h2:focus-visible { outline:2px solid #66836b; outline-offset:3px; }
+[data-telegram-settings] input:not([type=checkbox]) { display:block; width:100%; min-height:44px; padding:8px; border:1px solid var(--color-natural-border,#d8d1c4); border-radius:8px; margin-top:4px; background:var(--color-natural-bg,#fdfcf5); }
 [data-telegram-settings] label { align-items:flex-start; }
 [data-telegram-settings] input[type=checkbox] { flex-shrink:0; margin-top:4px; width:18px; height:18px; }
-[data-telegram-settings] summary { min-height:44px; padding:10px 0; cursor:pointer; font-weight:600; }
-[data-telegram-settings] fieldset { padding:8px 0 16px; }
+[data-telegram-settings] fieldset { padding:8px 0 16px; min-width:0; }
 [data-telegram-settings] [role=alert] { border-left:3px solid #b24b40; padding:8px 10px; overflow-wrap:anywhere; background:color-mix(in srgb,#b24b40 8%,transparent); }
-[data-telegram-settings] .telegram-card,[data-telegram-settings] .telegram-guide,[data-telegram-settings] .telegram-destinations { border:1px solid var(--color-natural-border,#d8d1c4); border-radius:16px; padding:20px; background:color-mix(in srgb,var(--color-natural-cream,#faf8f1) 48%,transparent); }
-[data-telegram-settings] .telegram-guide ol { display:grid; gap:10px; margin:0; padding:0; list-style:none; }
-[data-telegram-settings] .telegram-guide li { display:grid; grid-template-columns:26px 1fr; gap:10px; align-items:start; }
-[data-telegram-settings] .telegram-step-number { display:grid; place-items:center; width:26px; height:26px; border-radius:999px; background:var(--color-natural-border,#e8e4d9); font-size:.8125rem; font-weight:700; }
-[data-telegram-settings] .telegram-step-number[data-complete=true] { background:var(--color-natural-sage-dark,#4A4A35); color:#fff; }
-[data-telegram-settings] .telegram-status { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 12px; border-radius:12px; background:var(--color-natural-cream,#faf8f1); }
-[data-telegram-settings] .telegram-status-badge { display:inline-flex; align-items:center; border-radius:999px; padding:3px 9px; font-size:.8125rem; font-weight:700; background:#ece8dc; }
-[data-telegram-settings] .telegram-status-badge[data-state=off] { background:#eee6d8; color:#765d34; }
-[data-telegram-settings] .telegram-status-badge[data-state=on] { background:#dcebdc; color:#365139; }
-[data-telegram-settings] .telegram-link-panel { border-top:1px solid var(--color-natural-border,#d8d1c4); padding-top:14px; }
-[data-telegram-settings] .telegram-actions { display:flex; flex-wrap:wrap; gap:8px; }
-[data-telegram-settings] .telegram-notice,.telegram-success { padding:10px 12px; border-radius:10px; background:#e6efe2; color:#365139; overflow-wrap:anywhere; }
-[data-telegram-settings] .telegram-destination-path { border-top:1px solid var(--color-natural-border,#d8d1c4); padding-top:16px; }
+[data-telegram-settings] .telegram-card,[data-telegram-settings] .telegram-overview,[data-telegram-settings] .telegram-destinations,[data-telegram-settings] .telegram-destination-manager,[data-telegram-settings] .telegram-activity,[data-telegram-settings] .telegram-destination-card { border:1px solid var(--color-natural-border,#d8d1c4); border-radius:16px; padding:20px; background:color-mix(in srgb,var(--color-natural-cream,#faf8f1) 48%,transparent); }
+[data-telegram-settings] .telegram-safe-state,[data-telegram-settings] .telegram-notice,.telegram-success { padding:10px 12px; border-radius:10px; background:#e6efe2; color:#365139; overflow-wrap:anywhere; }
+[data-telegram-settings] .telegram-muted-note { color:var(--color-natural-muted,#625f58); margin:0; }
+[data-telegram-settings] .telegram-attention { margin:8px 0 0; color:#7a4a1d; }
+[data-telegram-settings] .telegram-link-panel,.telegram-destination-path { border-top:1px solid var(--color-natural-border,#d8d1c4); padding-top:14px; }
+[data-telegram-settings] .telegram-actions,.telegram-book-tools,.telegram-filters { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+[data-telegram-settings] .telegram-confirm { border:1px solid var(--color-natural-border,#d8d1c4); border-radius:12px; padding:14px; background:var(--color-natural-bg,#fdfcf5); }
+[data-telegram-settings] .telegram-confirm h3,[data-telegram-settings] .telegram-confirm h4 { margin:0 0 8px; }
+[data-telegram-settings] .telegram-identity-details { border-left:3px solid #66836b; padding-left:12px; }
+[data-telegram-settings] .telegram-identity-details dl { display:flex; flex-wrap:wrap; gap:8px 24px; margin:10px 0 0; }
+[data-telegram-settings] .telegram-identity-details dt,[data-telegram-settings] .telegram-overview dt,[data-telegram-settings] .telegram-destination-facts dt { color:var(--color-natural-muted,#625f58); font-size:.8125rem; }
+[data-telegram-settings] .telegram-identity-details dd,[data-telegram-settings] .telegram-overview dd,[data-telegram-settings] .telegram-destination-facts dd { margin:2px 0 0; font-weight:600; }
+[data-telegram-settings] .telegram-overview { display:grid; gap:14px; }
+[data-telegram-settings] .telegram-overview dl { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:0; }
+[data-telegram-settings] .telegram-overview-next { grid-column:span 2; }
+[data-telegram-settings] .telegram-destination-card { display:grid; gap:14px; }
+[data-telegram-settings] .telegram-destination-summary { display:flex; justify-content:space-between; gap:12px; align-items:start; }
+[data-telegram-settings] .telegram-destination-summary p { margin:4px 0 0; }
+[data-telegram-settings] .telegram-state { display:inline-flex; flex:0 0 auto; align-items:center; border-radius:999px; padding:3px 9px; font-size:.8125rem; font-weight:700; background:#e8e4d9; }
+[data-telegram-settings] .telegram-state[data-state=ready],[data-telegram-settings] .telegram-state[data-state=success],[data-telegram-settings] .telegram-state[data-state=sent] { background:#dcebdc; color:#365139; }
+[data-telegram-settings] .telegram-state[data-state=needs-attention],[data-telegram-settings] .telegram-state[data-state=failed],[data-telegram-settings] .telegram-state[data-state=unknown] { background:#f4e4d7; color:#7a4a1d; }
+[data-telegram-settings] .telegram-destination-facts { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin:0; }
+[data-telegram-settings] .telegram-config-panel { border-top:1px solid var(--color-natural-border,#d8d1c4); padding-top:14px; }
+[data-telegram-settings] .telegram-book-tools label { flex:1 1 180px; }
+[data-telegram-settings] .telegram-book-list { display:grid; max-height:240px; overflow:auto; border:1px solid var(--color-natural-border,#d8d1c4); border-radius:10px; }
+[data-telegram-settings] .telegram-book-option,.telegram-check { display:flex; gap:8px; padding:8px; }
+[data-telegram-settings] .telegram-book-option + .telegram-book-option { border-top:1px solid var(--color-natural-border,#d8d1c4); }
+[data-telegram-settings] .telegram-weekdays { display:flex; flex-wrap:wrap; gap:8px; }
+[data-telegram-settings] .telegram-weekdays label { position:relative; }
+[data-telegram-settings] .telegram-weekdays input { position:absolute; opacity:0; }
+[data-telegram-settings] .telegram-weekdays span { display:block; min-width:44px; padding:8px; border:1px solid var(--color-natural-border,#d8d1c4); border-radius:9px; text-align:center; }
+[data-telegram-settings] .telegram-weekdays input:checked + span { background:var(--color-natural-sage-dark,#4A4A35); border-color:var(--color-natural-sage-dark,#4A4A35); color:#fff; }
+[data-telegram-settings] .telegram-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+[data-telegram-settings] .telegram-activity { display:grid; gap:14px; }
+[data-telegram-settings] .telegram-activity-list { margin:0; padding:0; list-style:none; }
+[data-telegram-settings] .telegram-activity-list li { display:flex; justify-content:space-between; gap:12px; padding:12px 0; border-top:1px solid var(--color-natural-border,#d8d1c4); }
+[data-telegram-settings] .telegram-activity-list p,[data-telegram-settings] .telegram-recovery { margin:4px 0 0; color:var(--color-natural-muted,#625f58); }
 [data-telegram-settings] .telegram-code { display:block; max-width:100%; overflow-wrap:anywhere; padding:10px; border-radius:8px; background:var(--color-natural-bg,#fdfcf5); border:1px solid var(--color-natural-border,#d8d1c4); }
-@media (max-width:420px) { [data-telegram-settings] .telegram-card,[data-telegram-settings] .telegram-guide,[data-telegram-settings] .telegram-destinations { padding:16px; } [data-telegram-settings] .telegram-actions>* { width:100%; } }
+@media (max-width:700px) { [data-telegram-settings] .telegram-overview dl,[data-telegram-settings] .telegram-destination-facts { grid-template-columns:repeat(2,minmax(0,1fr)); } [data-telegram-settings] .telegram-overview-next { grid-column:span 2; } }
+@media (max-width:420px) { [data-telegram-settings] .telegram-card,[data-telegram-settings] .telegram-overview,[data-telegram-settings] .telegram-destinations,[data-telegram-settings] .telegram-destination-manager,[data-telegram-settings] .telegram-activity,[data-telegram-settings] .telegram-destination-card { padding:16px; } [data-telegram-settings] .telegram-actions>* { width:100%; } [data-telegram-settings] .telegram-form-grid { grid-template-columns:1fr; } [data-telegram-settings] .telegram-destination-summary,[data-telegram-settings] .telegram-activity-list li { flex-direction:column; } }
