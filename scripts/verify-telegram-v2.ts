@@ -20,6 +20,8 @@ const f=await fixture();try{
  await assert.rejects(f.repo.transaction(async c=>{await consumeIdentity(f.repo,c,t,m);throw new Error('rollback');}));
  await handleUpdate(f.outbox,{update_id:9,message:{...m,text:'/start chapter_'+t}},'FixtureBot');
  await handleUpdate(f.outbox,{update_id:9,message:{...m,text:'/start chapter_'+t}},'FixtureBot');assert.equal(f.sends.length,1);
+ await handleUpdate(f.outbox,{update_id:10,message:{...m,text:'/start chapter_'+('z'.repeat(32))}},'FixtureBot');
+ assert.equal(f.sends.length,2);assert.match(f.sends[1].text,/expired or already used/);
  assert(parseCommand('/chapter_send@FixtureBot abcdef123456','FixtureBot'));assert(!parseCommand('/chapter_send@Other abcdef123456','FixtureBot'));
  console.log('PASS PostgreSQL atomic token consume, rollback, replay, numeric/private identity, environment, IDOR, webhook dedupe, command suffix');
 }finally{await f.close();}
