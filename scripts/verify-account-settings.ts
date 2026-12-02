@@ -9,7 +9,7 @@ const previewNavigation = readFileSync('src/components/PreviewNavigation.tsx', '
 const telegramRepository = readFileSync('src/telegram/repository.ts', 'utf8');
 
 assert.match(account, /<TelegramSettings\b/, 'Telegram settings must remain on Account');
-assert.match(account, /text-sm font-medium/, 'Settings eyebrow must use readable shared sans typography');
+assert.match(account, /text-xs font-bold uppercase tracking-\[0\.18em\] text-natural-sage/, 'Settings eyebrow must match the shared page eyebrow typography');
 assert.doesNotMatch(account, /font-mono/, 'Settings eyebrow must not use the code font');
 assert.doesNotMatch(account, /MembershipStatusCard|BillingHistoryCard|OnboardingHelp|Explore membership/, 'Account must contain only Telegram delivery settings');
 assert.match(settings, /Telegram delivery/, 'Settings must name the delivery section');
