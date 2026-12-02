@@ -11,6 +11,7 @@ export async function fixture(){
  const pool=new Pool({connectionString:connection,max:12});
  await pool.query('DROP SCHEMA IF EXISTS chapter CASCADE;CREATE SCHEMA chapter;CREATE TABLE chapter.users(id uuid PRIMARY KEY,environment text);CREATE TABLE chapter.books(id uuid PRIMARY KEY,owner_id uuid,title text,author text,status text,current_reading_round integer);CREATE TABLE chapter.reading_log(id uuid PRIMARY KEY,book_id uuid,date date,session integer,reading_round integer,page_start integer,page_end integer,summary text,key_insights text[],quote text,created_at timestamptz DEFAULT now());');
  await pool.query(await fs.readFile(new URL('../../migrations/2026-11-15-telegram-delivery-v2.sql',import.meta.url),'utf8'));
+ await pool.query(await fs.readFile(new URL('../../migrations/2026-12-02-telegram-delivery-control-center.sql',import.meta.url),'utf8'));
  await pool.query('INSERT INTO chapter.users VALUES($1,\'dev\'),($2,\'dev\')',[OWNER,OTHER]);
  await pool.query("INSERT INTO chapter.books VALUES($1,$2,'Synthetic book','QA','active',1)",[BOOK,OWNER]);
  const repo=new TelegramRepository(pool,'dev');let sends:any[]=[],fault:string|null=null,hook:(()=>Promise<void>)|null=null;

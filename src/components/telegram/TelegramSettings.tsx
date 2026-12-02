@@ -5,6 +5,7 @@ import DestinationCard from './DestinationCard';
 import DestinationManager from './DestinationManager';
 import RecentActivity from './RecentActivity';
 import TelegramOverview from './TelegramOverview';
+import BotCommandGuide from './BotCommandGuide';
 import type { TelegramBook, TelegramStatus } from './types';
 
 export default function TelegramSettings({ owner }: { owner: string }) {
@@ -68,6 +69,7 @@ function OwnerTelegramSettings({ owner }: { owner: string }) {
       </section>
       <DestinationManager onChange={refresh} />
       <RecentActivity />
+      <BotCommandGuide />
     </>}
   </div>;
 }

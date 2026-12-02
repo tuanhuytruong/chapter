@@ -22,7 +22,7 @@ try{
  await f.pool.query("INSERT INTO chapter.telegram_book_grants(environment,destination_id,book_id,granted_by) VALUES('dev',$1,$2,$3)",[confirmed.data.id,BOOK,OWNER]);
  await f.pool.query("INSERT INTO chapter.telegram_subscriptions(environment,destination_id,local_time,timezone,enabled,next_run_at) VALUES('dev',$1,'00:00','Asia/Bangkok',true,now())",[confirmed.data.id]);
  await f.outbox.enqueue(OWNER,confirmed.data.id);
- assert.equal((await call(`/destinations/${d.id}`,'DELETE')).status,200);
+ assert.equal((await call(`/destinations/${d.id}`,'DELETE',{confirm:'remove'})).status,200);
  assert.equal((await f.pool.query('SELECT state FROM chapter.telegram_deliveries WHERE destination_id=$1',[confirmed.data.id])).rows[0].state,'pending','delete must preserve other destination queue');
  assert.equal((await f.pool.query('SELECT count(*)::int n FROM chapter.telegram_delivery_parts p JOIN chapter.telegram_deliveries d ON d.id=p.delivery_id AND d.environment=p.environment WHERE d.destination_id=$1 AND html IS NOT NULL',[d.id])).rows[0].n,0);
  await f.pool.query('DROP TABLE chapter.telegram_delivery_parts');assert.equal((await call('/status')).status,503);

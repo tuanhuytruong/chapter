@@ -36,7 +36,7 @@ for(const [name,mutation] of [
  ['grant revoked',"UPDATE chapter.telegram_book_grants SET revoked_at=now()"],
  ['identity disconnected',"UPDATE chapter.telegram_identities SET revoked_at=now()"],
  ['destination paused',"UPDATE chapter.telegram_destinations SET state='paused'"],
- ['destination deleted',"DELETE FROM chapter.telegram_destinations"],
+ ['destination deleted',"DELETE FROM chapter.telegram_audit_events; DELETE FROM chapter.telegram_destinations"],
  ['book paused',"UPDATE chapter.books SET status='paused'"],
  ['book moved',`DELETE FROM chapter.telegram_book_grants; UPDATE chapter.books SET owner_id='${OTHER}'`],
  ['book deleted',"DELETE FROM chapter.books"],
@@ -48,7 +48,9 @@ for(const [name,mutation] of [
   f.setHook(async()=>{if(f.sends.length===1){if(mutation==='permission')f.setFault('permission');else await f.pool.query(mutation);}});
   const w=new Worker(f.outbox);await w.runOnce();assert.equal(f.sends.length,1);await w.runOnce();assert.equal(f.sends.length,1);
   const parts=(await f.pool.query('SELECT state FROM chapter.telegram_delivery_parts ORDER BY part_index')).rows;
-  if(parts.length)assert.equal(parts[0].state,'sent');
+  // Deleting the source book can cascade the delivery between Bot acceptance and
+  // result persistence. That first dispatch is therefore uncertain, not sent.
+  if(parts.length)assert.equal(parts[0].state, name==='book deleted' ? 'unknown' : 'sent');
   assert.equal((await f.pool.query('SELECT count(*)::int AS n FROM chapter.telegram_delivery_parts WHERE part_index>1 AND state=\'sent\'')).rows[0].n,0);
  });
 }

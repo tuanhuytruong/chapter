@@ -744,13 +744,13 @@ app.post("/api/auth/change-password", async (req: Request, res: Response) => {
 });
 const telegram=telegramService();
 if(telegram) {
-  app.use('/api/telegram',telegramRouter(telegram,config.telegramBotUsername));
+  app.use('/api/telegram',telegramRouter(telegram,config.telegramBotUsername,{testSendEnabled:config.telegramTestSendEnabled,schedulerEnabled:config.telegramSchedulerEnabled}));
   // Rollout aliases have one source of truth, never the legacy chat-only state.
   app.use('/api/auth/telegram', (req, res, next) => {
     if(req.method==='GET' && req.url==='/') req.url='/status';
     if(req.method==='DELETE' && req.url==='/')req.url='/identity';
     next();
-  },telegramRouter(telegram,config.telegramBotUsername));
+  },telegramRouter(telegram,config.telegramBotUsername,{testSendEnabled:config.telegramTestSendEnabled,schedulerEnabled:config.telegramSchedulerEnabled}));
 } else {
   app.use(['/api/telegram','/api/auth/telegram'],(_req,res)=>res.status(503).json({available:false,error:'TELEGRAM_ENVIRONMENT_REQUIRED'}));
 }

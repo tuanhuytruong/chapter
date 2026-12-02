@@ -16,7 +16,7 @@ const f=await fixture();try{
  f.setFault(null);await f.pool.query("UPDATE chapter.telegram_deliveries SET next_attempt_at=now()");await w.runOnce();assert.equal((await f.pool.query('SELECT state FROM chapter.telegram_deliveries')).rows[0].state,'sent');
  const before=f.sends.length;await w.runOnce();assert.equal(f.sends.length,before);
  // A new destination row cannot bypass semantic ledger uniqueness.
- await f.pool.query('DELETE FROM chapter.telegram_destinations WHERE id=$1',[d.id]);
+ await f.pool.query('DELETE FROM chapter.telegram_audit_events WHERE environment=$1 AND destination_id=$2',['dev',d.id]);await f.pool.query('DELETE FROM chapter.telegram_destinations WHERE id=$1',[d.id]);
  const d2=(await f.pool.query("INSERT INTO chapter.telegram_destinations(environment,manager_user_id,identity_id,chat_id,type,label,state,activated_at) VALUES('dev',$1,$2,'123','private','recreated','active',now()-interval '1 day') RETURNING *",[OWNER,d.identity_id])).rows[0];
  await f.pool.query("INSERT INTO chapter.telegram_book_grants(environment,destination_id,book_id,granted_by) VALUES('dev',$1,$2,$3)",[d2.id,BOOK,OWNER]);await f.pool.query("INSERT INTO chapter.telegram_subscriptions(environment,destination_id,local_time,enabled,next_run_at) VALUES('dev',$1,'00:00',true,now())",[d2.id]);assert.equal((await f.outbox.enqueue(OWNER,d2.id)).queued,0);
  f.outbox.enabled=false;await assert.rejects(f.outbox.enqueue(OWNER,d2.id));assert.equal(await w.runOnce(),false);
